@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CheckCircle2, Circle, Loader2, Plus, Trash2, Calendar } from "lucide-react";
+import { CheckCircle2, Circle, Loader2, Plus, Trash2, Calendar, X } from "lucide-react";
 
 interface Task {
   TaskID: string;
@@ -31,6 +31,9 @@ export default function TasksPage() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [filter, setFilter] = useState<"ALL" | "Todo" | "In Progress" | "Done">("ALL");
+
+  // State đóng/mở bảng nhập liệu (Modal)
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
   // Form state
   const [title, setTitle] = useState("");
@@ -72,6 +75,7 @@ export default function TasksPage() {
       if (res.ok) {
         setTitle("");
         setDueDate("");
+        setIsModalOpen(false); // Thêm thành công tự đóng bảng
         await fetchTasks();
       }
     } finally {
@@ -103,62 +107,26 @@ export default function TasksPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
-          Quản lý Công việc
-        </h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400">
-          Dữ liệu được đồng bộ trực tiếp với Google Sheets (TASKS)
-        </p>
-      </div>
+      {/* Tiêu đề + Nút mở bảng thêm công việc */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
+            Quản lý Công việc
+          </h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            Dữ liệu được đồng bộ trực tiếp với Google Sheets (TASKS)
+          </p>
+        </div>
 
-      {/* Form thêm nhanh công việc */}
-      <form
-        onSubmit={handleAddTask}
-        className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm flex flex-col md:flex-row gap-3"
-      >
-        <input
-          type="text"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder="Nhập công việc cần làm..."
-          className="flex-1 h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent text-sm focus:outline-none focus:ring-2 focus:ring-[#0f4c81]"
-          required
-        />
-        <select
-          value={category}
-          onChange={(e) => setCategory(e.target.value)}
-          className="h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm"
-        >
-          <option value="Công việc">Công việc</option>
-          <option value="Cá nhân">Cá nhân</option>
-          <option value="Gia đình">Gia đình</option>
-          <option value="Học tập">Học tập</option>
-        </select>
-        <select
-          value={priority}
-          onChange={(e) => setPriority(e.target.value as any)}
-          className="h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm"
-        >
-          <option value="High">Ưu tiên: Cao</option>
-          <option value="Medium">Ưu tiên: Trung bình</option>
-          <option value="Low">Ưu tiên: Thấp</option>
-        </select>
-        <input
-          type="date"
-          value={dueDate}
-          onChange={(e) => setDueDate(e.target.value)}
-          className="h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent text-sm"
-        />
         <button
-          type="submit"
-          disabled={submitting}
-          className="h-10 px-4 rounded-xl bg-[#0f4c81] hover:bg-[#0d3f6b] text-white text-sm font-medium flex items-center justify-center gap-2 transition-colors disabled:opacity-60 cursor-pointer"
+          type="button"
+          onClick={() => setIsModalOpen(true)}
+          className="h-10 px-4 rounded-xl bg-[#0f4c81] hover:bg-[#0d3f6b] text-white text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors shadow-sm cursor-pointer shrink-0"
         >
-          {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
-          Thêm
+          <Plus className="w-4 h-4" />
+          Thêm công việc
         </button>
-      </form>
+      </div>
 
       {/* Bộ lọc trạng thái */}
       <div className="flex flex-wrap gap-2">
@@ -191,7 +159,7 @@ export default function TasksPage() {
           </div>
         ) : filteredTasks.length === 0 ? (
           <div className="p-8 text-center text-slate-400 text-sm">
-            Chưa có công việc nào. Anh thêm công việc đầu tiên ở ô phía trên nhé!
+            Chưa có công việc nào. Anh bấm nút <strong>+ Thêm công việc</strong> ở góc trên để thêm nhé!
           </div>
         ) : (
           filteredTasks.map((task) => {
@@ -255,6 +223,119 @@ export default function TasksPage() {
           })
         )}
       </div>
+
+      {/* Modal bảng nhập công việc mới */}
+      {isModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-[2px] p-4"
+          onClick={() => !submitting && setIsModalOpen(false)}
+        >
+          <div
+            className="w-full max-w-lg rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+                Thêm công việc mới
+              </h2>
+              <button
+                type="button"
+                onClick={() => setIsModalOpen(false)}
+                disabled={submitting}
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                title="Đóng"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleAddTask} className="space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+                  Tên công việc
+                </label>
+                <input
+                  type="text"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="Nhập công việc cần làm..."
+                  autoFocus
+                  className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent text-sm focus:outline-none focus:ring-2 focus:ring-[#0f4c81]"
+                  required
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+                    Nhóm
+                  </label>
+                  <select
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value)}
+                    className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f4c81]"
+                  >
+                    <option value="Công việc">Công việc</option>
+                    <option value="Cá nhân">Cá nhân</option>
+                    <option value="Gia đình">Gia đình</option>
+                    <option value="Học tập">Học tập</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+                    Mức ưu tiên
+                  </label>
+                  <select
+                    value={priority}
+                    onChange={(e) => setPriority(e.target.value as any)}
+                    className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f4c81]"
+                  >
+                    <option value="High">Ưu tiên: Cao</option>
+                    <option value="Medium">Ưu tiên: Trung bình</option>
+                    <option value="Low">Ưu tiên: Thấp</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+                  Hạn hoàn thành
+                </label>
+                <input
+                  type="date"
+                  value={dueDate}
+                  onChange={(e) => setDueDate(e.target.value)}
+                  className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent text-sm focus:outline-none focus:ring-2 focus:ring-[#0f4c81]"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setIsModalOpen(false)}
+                  disabled={submitting}
+                  className="h-10 px-4 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 text-sm font-medium cursor-pointer"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="h-10 px-5 rounded-xl bg-[#0f4c81] hover:bg-[#0d3f6b] text-white text-sm font-medium flex items-center justify-center gap-2 transition-colors disabled:opacity-60 cursor-pointer"
+                >
+                  {submitting ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Plus className="w-4 h-4" />
+                  )}
+                  Lưu công việc
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

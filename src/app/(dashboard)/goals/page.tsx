@@ -9,6 +9,7 @@ import {
   Calendar,
   Minus,
   CheckCircle2,
+  X,
 } from "lucide-react";
 
 interface Goal {
@@ -31,6 +32,9 @@ export default function GoalsPage() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [filter, setFilter] = useState<"ALL" | "In Progress" | "Completed">("ALL");
+
+  // State đóng/mở bảng nhập liệu (Modal)
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
   // Form state
   const [title, setTitle] = useState("");
@@ -78,6 +82,7 @@ export default function GoalsPage() {
         setTargetValue("100");
         setUnit("%");
         setEndDate("");
+        setIsModalOpen(false); // Thêm thành công tự đóng bảng
         await fetchGoals();
       }
     } finally {
@@ -127,84 +132,26 @@ export default function GoalsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
-          Quản lý Mục tiêu
-        </h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400">
-          Theo dõi tiến độ mục tiêu trực tiếp từ Google Sheets (GOALS)
-        </p>
-      </div>
+      {/* Tiêu đề + Nút mở bảng thêm mục tiêu */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
+            Quản lý Mục tiêu
+          </h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            Theo dõi tiến độ mục tiêu trực tiếp từ Google Sheets (GOALS)
+          </p>
+        </div>
 
-      {/* Form thêm mục tiêu mới */}
-      <form
-        onSubmit={handleAddGoal}
-        className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm grid grid-cols-1 md:grid-cols-12 gap-3"
-      >
-        <input
-          type="text"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder="Nhập tên mục tiêu..."
-          className="md:col-span-4 h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent text-sm focus:outline-none focus:ring-2 focus:ring-[#0f4c81]"
-          required
-        />
-        <select
-          value={category}
-          onChange={(e) => setCategory(e.target.value)}
-          className="md:col-span-2 h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm"
-        >
-          <option value="Công việc">Công việc</option>
-          <option value="Tài chính">Tài chính</option>
-          <option value="Sức khỏe">Sức khỏe</option>
-          <option value="Học tập">Học tập</option>
-          <option value="Gia đình">Gia đình</option>
-        </select>
-        <select
-          value={periodType}
-          onChange={(e) => setPeriodType(e.target.value)}
-          className="md:col-span-1 h-10 px-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm"
-        >
-          <option value="Tuần">Tuần</option>
-          <option value="Tháng">Tháng</option>
-          <option value="Quý">Quý</option>
-          <option value="Năm">Năm</option>
-        </select>
-        <input
-          type="number"
-          min="1"
-          value={targetValue}
-          onChange={(e) => setTargetValue(e.target.value)}
-          placeholder="Đích"
-          className="md:col-span-1 h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent text-sm"
-          title="Giá trị mục tiêu"
-        />
-        <input
-          type="text"
-          value={unit}
-          onChange={(e) => setUnit(e.target.value)}
-          placeholder="Đơn vị"
-          className="md:col-span-1 h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent text-sm"
-          title="Ví dụ: %, km, cuốn, giờ..."
-        />
-        <input
-          type="date"
-          value={endDate}
-          onChange={(e) => setEndDate(e.target.value)}
-          className="md:col-span-2 h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent text-sm"
-        />
         <button
-          type="submit"
-          disabled={submitting}
-          className="md:col-span-1 h-10 rounded-xl bg-[#0f4c81] hover:bg-[#0d3f6b] text-white text-sm font-medium flex items-center justify-center gap-1 transition-colors disabled:opacity-60 cursor-pointer"
+          type="button"
+          onClick={() => setIsModalOpen(true)}
+          className="h-10 px-4 rounded-xl bg-[#0f4c81] hover:bg-[#0d3f6b] text-white text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors shadow-sm cursor-pointer shrink-0"
         >
-          {submitting ? (
-            <Loader2 className="w-4 h-4 animate-spin" />
-          ) : (
-            <Plus className="w-4 h-4" />
-          )}
+          <Plus className="w-4 h-4" />
+          Thêm mục tiêu
         </button>
-      </form>
+      </div>
 
       {/* Bộ lọc trạng thái */}
       <div className="flex flex-wrap gap-2">
@@ -234,7 +181,7 @@ export default function GoalsPage() {
         </div>
       ) : filteredGoals.length === 0 ? (
         <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-8 text-center text-slate-400 text-sm">
-          Chưa có mục tiêu nào. Anh tạo mục tiêu đầu tiên ở ô phía trên nhé!
+          Chưa có mục tiêu nào. Anh bấm nút <strong>+ Thêm mục tiêu</strong> ở góc trên để thêm nhé!
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -336,6 +283,150 @@ export default function GoalsPage() {
               </div>
             );
           })}
+        </div>
+      )}
+
+      {/* Modal bảng nhập mục tiêu mới */}
+      {isModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-[2px] p-4"
+          onClick={() => !submitting && setIsModalOpen(false)}
+        >
+          <div
+            className="w-full max-w-lg rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+                Thêm mục tiêu mới
+              </h2>
+              <button
+                type="button"
+                onClick={() => setIsModalOpen(false)}
+                disabled={submitting}
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                title="Đóng"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleAddGoal} className="space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+                  Tên mục tiêu
+                </label>
+                <input
+                  type="text"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="Nhập tên mục tiêu..."
+                  autoFocus
+                  className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent text-sm focus:outline-none focus:ring-2 focus:ring-[#0f4c81]"
+                  required
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+                    Nhóm mục tiêu
+                  </label>
+                  <select
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value)}
+                    className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f4c81]"
+                  >
+                    <option value="Công việc">Công việc</option>
+                    <option value="Tài chính">Tài chính</option>
+                    <option value="Sức khỏe">Sức khỏe</option>
+                    <option value="Học tập">Học tập</option>
+                    <option value="Gia đình">Gia đình</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+                    Kỳ hạn
+                  </label>
+                  <select
+                    value={periodType}
+                    onChange={(e) => setPeriodType(e.target.value)}
+                    className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f4c81]"
+                  >
+                    <option value="Tuần">Tuần</option>
+                    <option value="Tháng">Tháng</option>
+                    <option value="Quý">Quý</option>
+                    <option value="Năm">Năm</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+                    Giá trị đích
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={targetValue}
+                    onChange={(e) => setTargetValue(e.target.value)}
+                    placeholder="100"
+                    className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent text-sm focus:outline-none focus:ring-2 focus:ring-[#0f4c81]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+                    Đơn vị
+                  </label>
+                  <input
+                    type="text"
+                    value={unit}
+                    onChange={(e) => setUnit(e.target.value)}
+                    placeholder="%, km, cuốn..."
+                    className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent text-sm focus:outline-none focus:ring-2 focus:ring-[#0f4c81]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+                  Ngày hoàn thành dự kiến
+                </label>
+                <input
+                  type="date"
+                  value={endDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                  className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent text-sm focus:outline-none focus:ring-2 focus:ring-[#0f4c81]"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setIsModalOpen(false)}
+                  disabled={submitting}
+                  className="h-10 px-4 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 text-sm font-medium cursor-pointer"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="h-10 px-5 rounded-xl bg-[#0f4c81] hover:bg-[#0d3f6b] text-white text-sm font-medium flex items-center justify-center gap-2 transition-colors disabled:opacity-60 cursor-pointer"
+                >
+                  {submitting ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Plus className="w-4 h-4" />
+                  )}
+                  Lưu mục tiêu
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
     </div>
